@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLFFY Mobile HW: Beatles</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Outfit:wght@400;500;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        abbey: {
+                            wood: '#3e2723',
+                            navy: '#1c2841',
+                            cream: '#f4ece1',
+                            red: '#8c2626',
+                            gold: '#bda888',
+                        }
+                    },
+                    fontFamily: {
+                        playfair: ['"Playfair Display"', 'serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                        mono: ['"Courier Prime"', 'monospace'],
+                    },
+                    boxShadow: {
+                        'reel': '0 4px 6px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.1)',
+                        'paper': 'inset 0 0 20px rgba(0,0,0,0.05), 0 5px 15px rgba(0,0,0,0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            background-image: 
+                linear-gradient(45deg, #1f1f1f 25%, transparent 25%, transparent 75%, #1f1f1f 75%, #1f1f1f),
+                linear-gradient(45deg, #1f1f1f 25%, transparent 25%, transparent 75%, #1f1f1f 75%, #1f1f1f);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            color: #1c2841;
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        /* Mobile Wrapper Simulator */
+        .mobile-wrapper {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            max-height: 100vh;
+            background-color: #f4ece1;
+            position: relative;
+            overflow-x: hidden;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)" opacity="0.05"/></svg>');
+        }
+        
+        @media (min-width: 640px) {
+            .mobile-wrapper {
+                height: 90vh;
+                border-radius: 40px;
+                border: 12px solid #3e2723;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), inset 0 0 0 4px #1a1a1a;
+            }
+        }
+
+        .mobile-wrapper::-webkit-scrollbar { width: 4px; }
+        .mobile-wrapper::-webkit-scrollbar-track { background: #f4ece1; }
+        .mobile-wrapper::-webkit-scrollbar-thumb { background: #bda888; border-radius: 10px; }
+
+        /* Card styles */
+        .question-card {
+            background-color: #fff;
+            border: 2px solid #d4cbbe;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .question-card.active {
+            border-color: #8c2626;
+            box-shadow: 0 0 15px rgba(140, 38, 38, 0.1);
+        }
+
+        .option-btn {
+            transition: all 0.2s;
+            border-left: 6px solid transparent;
+        }
+        .option-btn:hover:not(:disabled) {
+            background: #fdfdfd;
+            border-left-color: #bda888;
+        }
+        .option-btn.correct { background-color: #8c2626 !important; color: white !important; border-left-color: #1c2841 !important; }
+        .option-btn.wrong { background-color: #1c2841 !important; color: white !important; border-left-color: #8c2626 !important; }
+
+        .shake { animation: shake 0.4s both; border-color: #8c2626 !important;}
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(3px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+            40%, 60% { transform: translate3d(5px, 0, 0); }
+        }
+
+        .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; z-index: 100; border-radius: 2px;}
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        .progress-point { transition: all 0.3s; }
+        .progress-point.filled { background-color: #8c2626; box-shadow: 0 0 8px rgba(140,38,38,0.4); border-color: #8c2626; }
+
+        .reel-spin { animation: spin 5s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-wrapper" id="app-container">
+        
+        <!-- Sticky Header with Progress -->
+        <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b-2 border-abbey-gold/30 px-6 pt-5 pb-3">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h1 class="font-playfair font-black text-abbey-navy italic text-xl uppercase tracking-tighter">WOLFFY <span class="text-abbey-red">STUDIO</span></h1>
+                    <p class="font-mono text-[10px] text-abbey-gold font-bold uppercase tracking-widest">Beatles Archive • Assignment</p>
+                </div>
+                <div class="text-right bg-abbey-cream px-3 py-1 rounded border border-abbey-gold/50">
+                    <span id="score-counter" class="font-mono text-sm font-bold text-abbey-navy uppercase">SOLVED: 0/15</span>
+                </div>
+            </div>
+            <!-- Visual Progress Dots -->
+            <div class="flex justify-between gap-1 mb-1" id="progress-container">
+                <!-- Dots injected via JS -->
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="p-4 pb-32 space-y-6">
+            
+            <!-- Intro Data Disc -->
+            <div class="bg-white p-5 rounded-xl shadow-paper border-2 border-abbey-gold/20 relative overflow-hidden flex flex-col items-center text-center">
+                <div class="w-20 h-20 rounded-full border-4 border-abbey-navy flex items-center justify-center mb-4 shadow-lg reel-spin bg-abbey-navy">
+                    <div class="w-16 h-16 rounded-full border-2 border-dashed border-abbey-gold flex items-center justify-center">
+                        <div class="w-6 h-6 bg-abbey-cream rounded-full border-2 border-abbey-wood"></div>
+                    </div>
+                </div>
+
+                <div class="w-full bg-abbey-cream p-4 text-center border-t border-b border-abbey-gold/50">
+                    <h2 class="font-playfair font-black text-abbey-navy text-2xl italic leading-none tracking-tight">Now and Then Quiz</h2>
+                    <p class="font-mono text-[10px] font-bold text-abbey-red mt-2 uppercase tracking-widest">Time Expressions & "Used to"</p>
+                </div>
+            </div>
+
+            <!-- Quiz Questions Container -->
+            <div id="quiz-container" class="space-y-6">
+                <!-- Questions will be injected here -->
+            </div>
+
+        </main>
+
+        <!-- Fixed Submit Button Footer -->
+        <div class="sticky bottom-0 left-0 w-full bg-gradient-to-t from-abbey-cream via-abbey-cream to-transparent pt-12 pb-6 px-6 z-50">
+            <button id="submit-btn" onclick="checkAllAndSubmit()" class="w-full bg-abbey-navy text-white font-outfit font-black text-xl tracking-widest uppercase py-4 rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-3 hover:bg-abbey-red">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                FINISH TAPE
+            </button>
+        </div>
+
+        <!-- Success Overlay -->
+        <div id="success-overlay" class="fixed inset-0 bg-abbey-navy/95 z-[100] flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 hidden">
+            <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-8 shadow-[0_0_30px_rgba(255,255,255,0.3)] transform scale-50 transition-transform duration-500" id="success-badge">
+                <span class="text-5xl">🍏</span>
+            </div>
+            <h1 class="font-playfair font-black text-5xl text-white mb-2 text-center italic tracking-tighter">Brilliant!</h1>
+            <div class="bg-white/10 border border-white/20 px-8 py-3 rounded-full mb-8 mt-4">
+                <div class="font-mono text-abbey-gold text-2xl font-bold tracking-widest" id="final-score">SCORE: 15/15</div>
+            </div>
+            <p class="font-outfit text-white/60 text-lg mb-12 text-center max-w-[280px]">Your homework has been successfully recorded in the Beatles archives.</p>
+            <button onclick="location.reload()" class="bg-white text-abbey-navy font-mono font-bold px-12 py-4 rounded-full uppercase text-sm tracking-widest hover:bg-abbey-gold transition-colors">Restart Quiz</button>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        const quizData = [
+            { q: "1. '______ I miss you.'", a: ["Every now", "Now and then", "Since then"], c: 1 },
+            { q: "2. 'I know it's true, it's all ______ you.'", a: ["because of", "because", "due to"], c: 0 },
+            { q: "3. Which auxiliary is used in negative past habits?", a: ["don't", "didn't", "haven't"], c: 1 },
+            { q: "4. 'We ______ be together in the 60s.'", a: ["used to", "are used to", "used"], c: 0 },
+            { q: "5. 'I ______ like coffee, but now I drink it every day.'", a: ["didn't use to", "didn't used to", "don't used to"], c: 0 },
+            { q: "6. What is the meaning of 'Make it through'?", a: ["To forget", "To survive", "To return"], c: 1 },
+            { q: "7. '______ you use to have long hair?'", a: ["Do", "Did", "Have"], c: 1 },
+            { q: "8. 'Nowadays, I ______ (live) in a different city.'", a: ["live", "used to live", "lived"], c: 0 },
+            { q: "9. 'I used to ______ (play) bass.'", a: ["played", "playing", "play"], c: 2 },
+            { q: "10. In a question, we write:", a: ["Did you used to?", "Did you use to?", "Did you use?"], c: 1 },
+            { q: "11. 'Return to me' means:", a: ["Come back", "Go away", "Stay there"], c: 0 },
+            { q: "12. The final Beatles song was released in:", a: ["1970", "1980", "2023"], c: 2 },
+            { q: "13. 'I ______ a friend from the past now and then.'", a: ["missing", "miss", "used to miss"], c: 1 },
+            { q: "14. Paul ______ (write) beautiful songs now.", a: ["writes", "write", "writing"], c: 0 },
+            { q: "15. 'From time to time' is a synonym for:", a: ["Now and then", "Never", "Always"], c: 0 }
+        ];
+
+        let userAnswers = Array(15).fill(null);
+        let solvedCount = 0;
+
+        function initQuiz() {
+            const container = document.getElementById('quiz-container');
+            const progress = document.getElementById('progress-container');
+            
+            quizData.forEach((item, idx) => {
+                // Create Progress Dot
+                const dot = document.createElement('div');
+                dot.className = `h-1.5 flex-1 bg-abbey-gold/20 border border-abbey-gold/30 rounded-full progress-point dot-${idx}`;
+                progress.appendChild(dot);
+
+                // Create Card
+                const card = document.createElement('div');
+                card.className = `question-card rounded-2xl p-6 shadow-sm q-card-${idx}`;
+                card.innerHTML = `
+                    <p class="font-playfair text-xl font-black mb-5 tracking-tight text-abbey-navy leading-tight italic">${item.q}</p>
+                    <div class="grid grid-cols-1 gap-3 font-outfit font-bold text-sm">
+                        ${item.a.map((opt, oIdx) => `
+                            <button class="option-btn bg-abbey-cream/30 border-2 border-abbey-gold/20 py-4 px-4 rounded-xl text-left flex items-center justify-between group btn-${idx}-${oIdx}" onclick="answer(${idx}, ${oIdx})">
+                                <span>${opt}</span>
+                                <div class="w-4 h-4 rounded-full border-2 border-abbey-gold/40 group-hover:border-abbey-red transition-colors flex items-center justify-center"></div>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function answer(qIdx, oIdx) {
+            if (userAnswers[qIdx] !== null) return;
+
+            const correct = quizData[qIdx].c;
+            const btn = document.querySelector(`.btn-${qIdx}-${oIdx}`);
+            const card = document.querySelector(`.q-card-${qIdx}`);
+            const dot = document.querySelector(`.dot-${qIdx}`);
+            const allBtnsInCard = card.querySelectorAll('.option-btn');
+
+            allBtnsInCard.forEach(b => b.disabled = true);
+
+            if (oIdx === correct) {
+                btn.classList.add('correct');
+                btn.querySelector('div').innerHTML = '✓';
+                btn.querySelector('div').className = 'w-4 h-4 flex items-center justify-center text-[10px] border-none text-white';
+                userAnswers[qIdx] = true;
+            } else {
+                btn.classList.add('wrong');
+                btn.querySelector('div').innerHTML = '✕';
+                btn.querySelector('div').className = 'w-4 h-4 flex items-center justify-center text-[10px] border-none text-white';
+                
+                const correctBtn = document.querySelector(`.btn-${qIdx}-${correct}`);
+                correctBtn.classList.add('correct');
+                correctBtn.querySelector('div').innerHTML = '✓';
+                
+                card.classList.add('shake');
+                userAnswers[qIdx] = false;
+            }
+
+            dot.classList.add('filled');
+            solvedCount++;
+            updateHeader();
+        }
+
+        function updateHeader() {
+            document.getElementById('score-counter').innerText = `SOLVED: ${solvedCount}/15`;
+        }
+
+        function checkAllAndSubmit() {
+            if (solvedCount < 15) {
+                const btn = document.getElementById('submit-btn');
+                btn.classList.add('shake', 'bg-abbey-red');
+                btn.innerHTML = "Finish all tracks first!";
+                setTimeout(() => {
+                    btn.classList.remove('shake', 'bg-abbey-red');
+                    btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> FINISH TAPE`;
+                }, 1500);
+                return;
+            }
+
+            const finalCorrect = userAnswers.filter(a => a === true).length;
+            const overlay = document.getElementById('success-overlay');
+            const badge = document.getElementById('success-badge');
+            
+            document.getElementById('final-score').innerText = `SCORE: ${finalCorrect} / 15`;
+            
+            overlay.style.display = 'flex';
+            void overlay.offsetWidth;
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            
+            setTimeout(() => {
+                badge.classList.remove('scale-50');
+                badge.classList.add('scale-100');
+                shootConfetti();
+            }, 100);
+        }
+
+        function shootConfetti() {
+            const container = document.getElementById('app-container');
+            const colors = ['#8c2626', '#1c2841', '#bda888'];
+            for(let i=0; i<80; i++) {
+                let c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                c.style.left = Math.random() * 100 + '%';
+                c.style.animation = `fall ${Math.random()*2+2}s linear forwards`;
+                container.appendChild(c);
+                setTimeout(() => c.remove(), 4000);
+            }
+        }
+
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
